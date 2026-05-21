@@ -1,0 +1,12 @@
+export {
+  TITLE_STYLE,
+  SESS_STYLE,
+  SESS_RESET_STYLE,
+  WEEK_STYLE,
+  WEEK_RESET_STYLE,
+  AGE_STYLE,
+  REFRESH_DOT_STYLE,
+  FULL_TAP_STYLE,
+  DEVICE_WIDTH,
+  DEVICE_HEIGHT,
+} from "./index.page.r.layout.js";

@@ -1,0 +1,11 @@
+{
+  "name": "frame",
+  "version": "1.0.0",
+  "main": "app.js",
+  "devDependencies": {
+    "@zeppos/device-types": "^3.0.0"
+  },
+  "dependencies": {
+    "@zeppos/zml": "^0.0.43"
+  }
+}

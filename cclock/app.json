@@ -1,0 +1,61 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20004,
+    "appName": "ccu",
+    "appType": "app",
+    "version": {
+      "code": 27,
+      "name": "1.0.25"
+    },
+    "icon": "icon.png",
+    "vender": "bekh",
+    "description": "claude usage"
+  },
+  "permissions": ["data:os.device.info", "device:os.local_storage"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.0",
+      "minVersion": "3.0"
+    }
+  },
+  "debug": false,
+  "targets": {
+    "gt": {
+      "module": {
+        "page": {
+          "pages": ["page/gt/home/index.page"]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "icon.png",
+              "name": "ccu",
+              "runtime": { "type": "js" },
+              "i18n": {
+                "en-US": { "name": "ccu" }
+              }
+            }
+          ]
+        }
+      },
+      "platforms": [
+        { "st": "r" },
+        { "st": "s" }
+      ],
+      "designWidth": 480
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": "ccu"
+    }
+  },
+  "defaultLanguage": "en-US"
+}

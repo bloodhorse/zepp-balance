@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# w2w — push текст или JSON с терминала на часы
+#
+# usage:
+#   command | w2w [-c channel] [-t title]
+#   w2w [-c channel] [-t title] "одно сообщение"
+#   w2w --json [-c channel] '{"key":"val"}'
+#   w2w --list                      показать каналы
+#   w2w --get <channel>             прочитать канал
+#   w2w --del <channel>             удалить канал
+#
+# токен и URL читаются из ~/wrk/w2w/.env (W2W_TOKEN, W2W_URL)
+# по умолчанию W2W_URL=http://127.0.0.1:7843, канал=default
+
+set -euo pipefail
+
+ENV_FILE="${W2W_ENV:-$HOME/wrk/w2w/.env}"
+[[ -f "$ENV_FILE" ]] && set -a && source "$ENV_FILE" && set +a
+
+URL="${W2W_URL:-http://127.0.0.1:7843}"
+TOKEN="${W2W_TOKEN:?W2W_TOKEN not set}"
+
+channel="default"
+title=""
+mode="text"
+action="post"
+get_arg=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -c|--channel) channel="$2"; shift 2 ;;
+        -t|--title)   title="$2"; shift 2 ;;
+        --json)       mode="json"; shift ;;
+        --list)       action="list"; shift ;;
+        --get)        action="get"; get_arg="$2"; shift 2 ;;
+        --del)        action="del"; get_arg="$2"; shift 2 ;;
+        -h|--help)    sed -n '2,15p' "$0" | sed 's/^# \?//'; exit 0 ;;
+        --)           shift; break ;;
+        -*)           echo "unknown flag: $1" >&2; exit 2 ;;
+        *)            break ;;
+    esac
+done
+
+case "$action" in
+    list)
+        curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/screen" | python3 -m json.tool
+        exit 0
+        ;;
+    get)
+        curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/screen/$get_arg" | python3 -m json.tool
+        exit 0
+        ;;
+    del)
+        curl -fsS -X DELETE -H "Authorization: Bearer $TOKEN" "$URL/screen/$get_arg"
+        echo
+        exit 0
+        ;;
+esac
+
+# собираем тело: аргументы в приоритете, иначе stdin
+if [[ $# -gt 0 ]]; then
+    body="$*"
+elif [[ ! -t 0 ]]; then
+    body="$(cat)"
+else
+    body=""
+fi
+
+if [[ -z "$body" ]]; then
+    echo "no body: pipe stdin or pass argument" >&2
+    exit 2
+fi
+
+if [[ "$mode" == "json" ]]; then
+    ctype="application/json"
+    payload="$body"
+else
+    ctype="text/plain; charset=utf-8"
+    if [[ -n "$title" ]]; then
+        payload="$title"$'\n'"$body"
+    else
+        payload="$body"
+    fi
+fi
+
+curl -fsS -X POST "$URL/screen/$channel" \
+    -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: $ctype" \
+    --data-binary "$payload" \
+    | python3 -m json.tool

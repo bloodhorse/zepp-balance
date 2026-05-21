@@ -1,0 +1,259 @@
+# Lamps — working documentation
+
+This file is the starting point for future iterations. It describes the current structure of `Lamps`, its relationship to `../ZEPP_PIPELINE.md`, and places where the project might stumble.
+
+## What this is
+
+`Lamps` — a mini-app for ZeppOS 3 on Amazfit Balance. Conceptually it is a four-lamp signal panel: the watch screen has 4 zones, each corresponding to a symbol:
+
+- `heart`
+- `moon`
+- `bolt`
+- `cross`
+
+Tapping a lamp toggles it visually between `off` and `on`, the watch vibrates briefly, and side service attempts to send an event to `ntfy`.
+
+Current `appId`: `20013`.
+
+## Where the platform knowledge lives
+
+In the parent directory there is `../ZEPP_PIPELINE.md`. This is a shared reference for the entire `zepp` monorepo: how mini-apps work, how `zeus preview` works, what ZeppOS limitations exist, and what pitfalls have already been hit.
+
+For `Lamps` these rules from that file are especially relevant:
+
+- any external `fetch` must live in `app-side/index.js`, because HTTP is actually done by the phone through the Zepp app, not the watch itself
+- before each new `preview` bump `app.json -> app.version.code`, otherwise Zepp may silently keep the old build
+- do not import `@zos/utils` in `app-side`, otherwise side may die without an explicit error
+- `headers` in `fetch` once broke delivery to `ntfy`; they are removed in the current version
+
+## Project structure
+
+The `Lamps` root currently looks like this:
+
+- `app.json` — app manifest and module declarations
+- `app.js` — root `BaseApp`, nearly empty
+- `app-side/index.js` — background side service for network requests
+- `page/gt/home/index.page.js` — main screen with 4 lamps
+- `secondary-widget/index.js` — secondary widget shortcut
+- `assets/gt.r` and `assets/gt.s` — images and font for two round target variants
+- `scripts/regen_lamps.py` — generates lamp PNGs
+- `scripts/regen_icon.py` — generates app icon
+- `global.d.ts`, `jsconfig.json`, `package.json` — scaffold tooling
+
+## How it assembles at runtime
+
+`app.json` declares three modules inside target `gt`:
+
+- `page` — `page/gt/home/index.page`
+- `app-side` — `app-side/index`
+- `secondary-widget` — `secondary-widget/index`
+
+platforms: `st: "r"` and `st: "s"`, `designWidth: 480`.
+
+This means the app targets round Balance screens in a `480x480` grid, with code split into three processes with different responsibilities.
+
+## Process model
+
+### 1. page
+
+`page/gt/home/index.page.js` — main UI.
+
+What it does:
+
+- draws black background
+- creates 4 PNG lamps in a `2x2` grid
+- overlays a small transparent tap-hitbox button on each lamp
+- stores local lamp state in `this.lamps`
+- on tap: swaps image `off/on`
+- triggers a short vibration
+- calls `this.request({ method: "set", lamp, state })` to side service
+
+Important:
+
+- page state lives in the page process, but is saved to `@zos/storage` after each tap
+- when page reopens, lamps are restored from the stored string e.g. `1010`
+- page does not read state from `ntfy` and does not share it with `secondary-widget`
+
+So page persists state locally on the watch, but is not yet a single source of truth for all processes.
+
+### 2. app-side
+
+`app-side/index.js` — network bridge.
+
+What it does:
+
+- receives `request` from page
+- waits for `method === "set"`
+- assembles a 4-bit state string, e.g. `1010`
+- immediately replies to page: `{ ok: 1, queued: 1, lamp, state, bits }`
+- then asynchronously does `fetch("https://ntfy.sh/your-ntfy-topic", { method: "POST", body: bits })`
+- logs via `console.log`
+
+Key detail: side replies successfully before `fetch` completes.
+
+This means:
+
+- page considers the operation successful as soon as side accepted the task
+- if `fetch` fails later, UI stays in the new state
+- rollback only happens if `this.request` between page and side itself breaks
+- there is no delivery confirmation to `ntfy` in current UX
+
+This is an optimistic model. It is fine for fast response and provides local persistence, but does not guarantee actual delivery.
+
+### 3. secondary-widget
+
+`secondary-widget/index.js` — not a remote control and not a source of truth.
+
+What it does:
+
+- draws the same 4 lamps, but always in `off` state
+- puts one large `CLICK_AREA` over the entire screen
+- on tap: simply opens `page/gt/home/index.page`
+
+Summary:
+
+- widget is currently static
+- widget does not show current lamp state
+- widget cannot toggle lamps
+- it is essentially a launcher shaped like the 4 lamps
+
+## Screen geometry
+
+Both `page` and `secondary-widget` use the same layout:
+
+- screen width `W = 480`
+- tile size `TILE = 150`
+- virtual grid `GRID = 320`
+- left and top origin `ORIGIN = 80`
+- lamp centers:
+  - `(155, 155)` heart
+  - `(325, 155)` moon
+  - `(155, 325)` bolt
+  - `(325, 325)` cross
+
+This gives a compact `2x2` square inside the round display.
+
+## Assets and generation
+
+Icons and lamps are separate for `gt.r` and `gt.s`.
+
+Why PNGs are generated by scripts rather than drawn with text:
+
+- ZeppOS handles non-standard characters poorly
+- emoji do not render correctly
+- after asset conversion to internal format, thin lines break
+
+So `scripts/regen_lamps.py` uses PIL to generate:
+
+- 4 symbols
+- `on` and `off` variant for each
+- with thick outlines and chunky shapes so they survive conversion
+
+Lamp colors:
+
+- `heart` — pink
+- `moon` — blue
+- `bolt` — teal
+- `cross` — red
+
+`scripts/regen_icon.py` draws the app icon as 4 lit lamps on a black background.
+
+## What counts as signal state
+
+There is still no single source of truth in the code.
+
+In practice there are several layers:
+
+- visual and saved state in page's `this.lamps` and `@zos/storage`
+- the 4-bit snapshot that side sends to `ntfy`
+- the external consumer that receives and interprets the message
+
+Because of this: locally on the watch a snapshot of the whole panel is stored, not just a history of individual taps.
+
+This is correct: both the comment and the actual code agree — both deal with the 4-bit string `1010`.
+
+## Current wire protocol
+
+Current exchange between page and side:
+
+- request from page: `{ method: "set", lamp: "<key>", state: "on|off", bits: "1010" }`
+- quick reply from side: `{ ok: 1, queued: 1, lamp, state, bits }`
+- HTTP body to `ntfy`: string like `1010`
+
+Extra `fetch` headers were removed because they were flagged as a suspect in `../ZEPP_PIPELINE.md`.
+
+## What is already done cleanly
+
+- `this.request` is not called from `build()`, only on click — matches general pipeline guidelines
+- no `@zos/utils` import in `app-side`
+- all UI is wrapped in `try/catch` and `console.log`
+- on `request` failure the page rolls back local state
+
+## Weak points
+
+### 1. No end-to-end delivery confirmation
+
+If side accepted the request but `fetch` to `ntfy` later died, the user on the watch will not see it.
+
+### 2. No shared state restoration between processes
+
+Page restores after reopen, but `secondary-widget` still cannot see that state.
+
+### 3. Widget is not synchronized
+
+It has no awareness of current state and serves only as an entry point to the app.
+
+### 4. No debounce or state queue
+
+If lamps are tapped quickly, side will launch multiple independent `fetch` calls. The actual delivery order is not guaranteed by anything other than normal network ordering.
+
+## Natural directions for improvement
+
+Not a work plan, just a list of natural vectors:
+
+- keep a single wire-format `1010` and avoid drifting back to individual `lamp:state` events
+- decide whether `widget` should be a live indicator, not just a launcher
+- decide where the last confirmed state is stored for all processes, not just page
+- separate `queued` from `delivered` if honest feedback is needed
+- add a diagnostic mode modeled on `pingbtn` to quickly verify side is alive and network is reachable
+
+## Reference implementation
+
+In this monorepo there is `../pingbtn`. Architecturally it is the closest neighbor and a useful reference:
+
+- same `page -> app-side -> ntfy` flow
+- already has `fetchWithTimeout`
+- has a separate `diag` request for network health check
+- `fetch` to `ntfy` goes without extra headers
+
+If strange delivery issues appear in `Lamps`, compare against `pingbtn` first.
+
+## Android via KWGT
+
+The Kotlin-free, no-build Android widget approach is documented separately in [KWGT_SETUP.md](KWGT_SETUP.md).
+
+Documented there:
+
+- which `ntfy` endpoint Android should read
+- why the full `1010` snapshot is better for the widget than individual events
+- which KWGT formulas to use for 4 lamps
+- limitations of this approach regarding update latency
+
+## Current assessment
+
+`Lamps` already works as an interactive prototype, but is not yet a strict signaling system.
+
+Strengths:
+
+- visually simple and clear
+- fast response on watch
+- UI and network cleanly separated
+- assets are in a form that should survive Zepp conversion
+
+Incomplete areas:
+
+- no solid shared state model across processes
+- no honest external delivery confirmation
+- Android widget exists only as a requirement, not as code in this repo
+
+If developing further, start with the protocol and source of truth. Otherwise any next UI layer will be built on a shaky foundation.

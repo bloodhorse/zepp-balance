@@ -1,0 +1,106 @@
+{
+  "design": {
+    "font": "IBM Plex Mono",
+    "fontWeight": 400,
+    "weekdayWeight": 300,
+    "labelWeight": 700,
+    "timeWeight": 100,
+    "palette": "muted_teal",
+    "colors": {
+      "time": "#7CB8D0",
+      "data": "#66A4B8",
+      "label": "#66A4B8",
+      "dim": "#3A6678",
+      "shortcut": "#2C4F5E",
+      "quote": "#4A7A8C"
+    },
+    "labelLanguage": "katakana",
+    "labels": {
+      "hr": "パルス//",
+      "steps": "ステップ//",
+      "bat": "バッテリー"
+    },
+    "weekdayFormat": "kanji",
+    "dateFormat": "mdy",
+    "timeScale": 0.9
+  },
+  "sizes": {
+    "time": 110,
+    "aodTime": 70,
+    "metrics": 32,
+    "label": 26,
+    "weekday": 40,
+    "dayOfMonth": 26,
+    "weather": 28,
+    "weatherIcon": 32,
+    "quote": 22,
+    "battery": 28
+  },
+  "time": {
+    "colonGap": 10,
+    "hourSpace": 6
+  },
+  "layout": {
+    "layer": {
+      "x": 184,
+      "y": 31
+    },
+    "dayLabel": {
+      "x": 230,
+      "y": 65
+    },
+    "timeH": {
+      "x": 77,
+      "y": 149
+    },
+    "chevron": {
+      "x": 71,
+      "y": 295
+    },
+    "hr": {
+      "x": 95,
+      "y": 291
+    },
+    "steps": {
+      "x": 92,
+      "y": 325
+    },
+    "battery": {
+      "x": 91,
+      "y": 373
+    },
+    "quote": {
+      "x": 100,
+      "y": 412
+    },
+    "weather": {
+      "x": 335,
+      "y": 308
+    },
+    "ghostHex": {
+      "x": 100,
+      "y": 180
+    },
+    "sep1": {
+      "y": 112
+    },
+    "sep2": {
+      "y": 350
+    }
+  },
+  "effects": {
+    "ghostHex": true,
+    "ghostHexAlpha": 0.5,
+    "separators": true,
+    "separatorDash": 40,
+    "separatorGap": 13,
+    "separatorAlpha": 0.3,
+    "glitch": false,
+    "glow": 0
+  },
+  "assets": {
+    "background": "3E26D220-533D-4644-B577-247733D60CCA.PNG",
+    "weatherIcon": "weather_moon.png"
+  },
+  "customTexts": []
+}

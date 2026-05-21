@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>LAIN NAVI MOCKUP v2.1</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&family=Fira+Code:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@100;200;300;400;500;600;700&family=Share+Tech+Mono&family=VT323&family=Orbitron:wght@400;500;600;700;800&family=Source+Code+Pro:wght@200;300;400;500;600;700&family=Noto+Sans+JP:wght@100;300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+@font-face{font-family:'Zed Mono';font-weight:100;src:local('Zed Mono Thin')}
+@font-face{font-family:'Zed Mono';font-weight:200;src:local('Zed Mono ExtraLight')}
+@font-face{font-family:'Zed Mono';font-weight:300;src:local('Zed Mono Light')}
+@font-face{font-family:'Zed Mono';font-weight:400;src:local('Zed Mono')}
+@font-face{font-family:'Zed Mono';font-weight:500;src:local('Zed Mono Medium')}
+@font-face{font-family:'Zed Mono';font-weight:600;src:local('Zed Mono SemiBold')}
+@font-face{font-family:'Zed Mono';font-weight:700;src:local('Zed Mono Bold')}
+@font-face{font-family:'Zed Mono';font-weight:800;src:local('Zed Mono ExtraBold')}
+@font-face{font-family:'Zed Mono';font-weight:900;src:local('Zed Mono Heavy')}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#aaa;font-family:'JetBrains Mono',monospace;font-size:12px}
+input[type=range]{width:100%;accent-color:#4488CC;height:4px}
+select,input[type=number],input[type=text]{background:#111;color:#ccc;border:1px solid #2a2a2a;font-family:inherit;font-size:11px;padding:3px 5px;border-radius:2px}
+input[type=text]:focus,input[type=number]:focus{border-color:#4488CC;outline:none}
+textarea{background:#0a0a0a;color:#8cf;border:1px solid #222;font-family:inherit;font-size:10px;padding:6px;border-radius:2px;width:100%;resize:vertical}
+</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const {useState,useRef,useEffect,useCallback,useMemo}=React;
+
+// === PALETTES ===
+const PAL={
+  navi_blue:{n:"Navi Blue",time:"#4488CC",data:"#5599BB",label:"#3a6a8c",dim:"#2a5070",sc:"#305878",qt:"#1a3a55"},
+  cyan:{n:"Cyan",time:"#44CCCC",data:"#55BBBB",label:"#3a9999",dim:"#2a7777",sc:"#2a6868",qt:"#1a4a4a"},
+  mint:{n:"Mint",time:"#66DDAA",data:"#55CC99",label:"#44AA88",dim:"#338866",sc:"#2a7755",qt:"#1a5544"},
+  soft_pink:{n:"Soft Pink",time:"#DD88AA",data:"#CC7799",label:"#AA6688",dim:"#885570",sc:"#774466",qt:"#553344"},
+  lavender:{n:"Lavender",time:"#9988DD",data:"#8877CC",label:"#7766AA",dim:"#665599",sc:"#554488",qt:"#443366"},
+  peach:{n:"Peach",time:"#DDAA77",data:"#CC9966",label:"#AA8855",dim:"#886644",sc:"#775533",qt:"#553D22"},
+  rose:{n:"Rose Gold",time:"#CC8888",data:"#BB7777",label:"#995555",dim:"#884444",sc:"#773a3a",qt:"#552a2a"},
+  violet:{n:"Violet",time:"#AA66CC",data:"#9955BB",label:"#8844AA",dim:"#773399",sc:"#662288",qt:"#441166"},
+  ice:{n:"Ice",time:"#AACCEE",data:"#88AACC",label:"#6688AA",dim:"#557799",sc:"#446688",qt:"#334455"},
+  neon_blue:{n:"Neon Blue",time:"#00AAFF",data:"#0088DD",label:"#0066AA",dim:"#005588",sc:"#004477",qt:"#003355"},
+  sakura:{n:"Sakura",time:"#FF99BB",data:"#DD88AA",label:"#BB6688",dim:"#995577",sc:"#884466",qt:"#663344"},
+  electric:{n:"Electric",time:"#00FFAA",data:"#00DD99",label:"#00AA77",dim:"#008866",sc:"#006644",qt:"#004433"},
+  muted_teal:{n:"Muted Teal",time:"#7CB8D0",data:"#66A4B8",label:"#66A4B8",dim:"#3A6678",sc:"#2C4F5E",qt:"#4A7A8C"},
+};
+
+// hex -> rgba with alpha multiplier
+const hexA=(hex,alpha=1)=>{
+  const h=hex.replace("#","");
+  const r=parseInt(h.substring(0,2),16);
+  const g=parseInt(h.substring(2,4),16);
+  const b=parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
+const WFS={
+  kanji:(d)=>"\u65E5\u6708\u706B\u6C34\u6728\u91D1\u571F"[d],
+  short3:(d)=>["sun","mon","tue","wed","thu","fri","sat"][d],
+  num:(d)=>String(d===0?7:d).padStart(2,"0"),
+};
+const DFS={mdy:"Apr 06",dmy:"06.Apr",numeric:"04.06",iso:"2026-04-06",slash:"04/06"};
+
+const QS=[
+  "you don't need to be afraid.",
+  "present day, present time.",
+  "and you don't seem to understand.",
+  "no matter where you go, everyone's connected.",
+  "close the world, open the next.",
+  "if you're not remembered, you never existed.",
+  "the wired is an upper layer of the real world.",
+];
+
+const LABELS={
+  latin:{hr:"HR//",steps:"STEPS//",bat:"bat"},
+  kanji:{hr:"\u5FC3\u62CD//",steps:"\u6B69\u6570//",bat:"\u96FB\u6C60"},
+  katakana:{hr:"\u30D1\u30EB\u30B9//",steps:"\u30B9\u30C6\u30C3\u30D7//",bat:"\u30D0\u30C3\u30C6\u30EA\u30FC"},
+};
+
+// Default layout — синхронизировано с текущим build_spec.json (round 7).
+// chevron.on=false: убран из watchface в v1.0.6.
+// hr/steps в спеке остались по именам, но реально это слоты ccu (今/週).
+const DL={
+  layer:    {x:184,y:31, on:true},
+  dayLabel: {x:230,y:65, on:true},
+  timeH:    {x:77, y:149,on:true},
+  chevron:  {x:71, y:295,on:false},
+  hr:       {x:99, y:286,on:true},
+  steps:    {x:99, y:320,on:true},
+  battery:  {x:138,y:370,on:true},
+  quote:    {x:100,y:412,on:true},
+  weather:  {x:335,y:308,on:true},
+  date:     {x:90, y:265,on:false},
+  shortcuts:{x:140,y:405,on:false},
+  ghostHex: {x:100,y:180,on:true},
+  sep1:     {y:112,on:true},
+  sep2:     {y:350,on:true},
+  sep3:     {y:418,on:false},
+};
+
+const CLVL=["time","data","label","dim","sc","qt"];
+const QFONTS=["JetBrains Mono","Zed Mono","Fira Code","IBM Plex Mono","Source Code Pro","VT323","Orbitron","Noto Sans JP"];
+
+const btn={background:"#151515",color:"#666",border:"1px solid #222",padding:"3px 8px",fontSize:10,cursor:"pointer",marginRight:4,marginTop:3,fontFamily:"inherit",borderRadius:2};
+
+function S({title,children,open:d}){
+  const[o,s]=useState(d!==false);
+  return <div style={{marginBottom:6}}>
+    <div onClick={()=>s(!o)} style={{fontSize:9,color:"#3a3a3a",cursor:"pointer",borderBottom:"1px solid #151515",paddingBottom:2,marginBottom:3,userSelect:"none",textTransform:"uppercase",letterSpacing:1}}>{o?"▾":"▸"} {title}</div>
+    {o&&<div style={{paddingLeft:2}}>{children}</div>}
+  </div>;
+}
+
+function App(){
+  const R=useRef(null);
+  const bboxesRef=useRef({});
+  const textMetricsRef=useRef(new Map());  // C-7: custom text sizes without state mutation
+
+  // === state ===
+  // дефолты подогнаны под build_spec.json (round 7). Можно крутить и экспортить
+  // обратно в build_spec.json через кнопку внизу.
+  const[pal,setPal]=useState("muted_teal");
+  const[fontName,setFontName]=useState("IBM Plex Mono");
+  const[fontWeight,setFontWeight]=useState(400);
+  const[timeWeight,setTimeWeight]=useState(100);
+  const[df,setDf]=useState("mdy");
+  const[wf,setWf]=useState("kanji");
+  const[labelLang,setLabelLang]=useState("katakana");
+  const[L,setL]=useState(JSON.parse(JSON.stringify(DL)));
+  const[bg,setBg]=useState(null);
+  const[bgName,setBgName]=useState("3E26D220-533D-4644-B577-247733D60CCA.PNG");
+  const[weatherIcon,setWeatherIcon]=useState(null);
+  const[weatherIconName,setWeatherIconName]=useState("weather_moon.png");
+  const[weatherTemp,setWeatherTemp]=useState(16);
+  // effects — misalign removed (C-8 dead flag)
+  const[fx,setFx]=useState({ghost:true,seps:true,glow:0,glitch:false,ghostAlpha:0.3});
+  // separator pattern — single source of truth (fix for ChatGPT finding)
+  const[sepCfg,setSepCfg]=useState({dash:40,gap:13,alpha:0.3});
+  const[qi,setQi]=useState(0);
+  const[autoQuote,setAutoQuote]=useState(true);
+  const[wd,setWd]=useState(0);
+  const[dayOfMonth,setDayOfMonth]=useState(6);
+  const[tScale,setTScale]=useState(0.9);
+  const[colonGap,setColonGap]=useState(10);
+  const[hourSpace,setHourSpace]=useState(6);  // IMG_TIME internal spacing
+  const[hrValue]=useState(76);
+  const[stepsValue]=useState(3254);
+  const[batValue]=useState(45);
+  const[drag,setDrag]=useState(null);
+  const[dOff,setDOff]=useState({x:0,y:0});
+  const[sel,setSel]=useState(null);
+  const[texts,setTexts]=useState([]);
+  const[dragText,setDragText]=useState(null);
+  const[selText,setSelText]=useState(null);
+  const[showExport,setShowExport]=useState(false);
+
+  const p=PAL[pal];
+  const fc=`'${fontName}','Noto Sans JP',monospace`;
+  const lb=LABELS[labelLang];
+  const curQuote=autoQuote?QS[wd]:QS[qi];
+  const colorFor=(lv)=>({time:p.time,data:p.data,label:p.label,dim:p.dim,sc:p.sc,qt:p.qt}[lv]||p.data);
+
+  // === render ===
+  const render=useCallback(()=>{
+    const c=R.current;if(!c)return;
+    const ctx=c.getContext("2d");
+    const W=480;
+    const bboxes={};
+
+    // CRITICAL: top baseline everywhere. y = top-left of glyph box.
+    ctx.textBaseline="top";
+
+    ctx.clearRect(0,0,W,W);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(240,240,240,0,Math.PI*2);
+    ctx.clip();
+
+    // background
+    if(bg){
+      ctx.drawImage(bg,0,0,W,W);
+    }else{
+      ctx.fillStyle="#000";
+      ctx.fillRect(0,0,W,W);
+      for(let i=0;i<2500;i++){
+        ctx.fillStyle=`rgba(15,30,60,${Math.random()*0.22})`;
+        ctx.fillRect(Math.random()*W,Math.random()*W,1,1);
+      }
+    }
+    // vignette
+    const vg=ctx.createRadialGradient(240,240,155,240,240,244);
+    vg.addColorStop(0,"rgba(0,0,0,0)");
+    vg.addColorStop(1,"rgba(0,0,0,0.95)");
+    ctx.fillStyle=vg;ctx.fillRect(0,0,W,W);
+
+    // helpers
+    const glow=(col)=>{if(fx.glow>0){ctx.shadowColor=col;ctx.shadowBlur=fx.glow;}else{ctx.shadowColor="transparent";ctx.shadowBlur=0;}};
+    const ng=()=>{ctx.shadowColor="transparent";ctx.shadowBlur=0;};
+
+    const drawT=(key,t,x,y,col,weight,size,font)=>{
+      const f=font||fc;
+      ctx.font=`${weight} ${size}px ${f}`;
+      ctx.fillStyle=col;
+      glow(col);
+      ctx.fillText(t,x,y);
+      if(fx.glitch){
+        ctx.globalAlpha=0.12;
+        ctx.fillStyle="#FF0044";ctx.fillText(t,x+2,y-1);
+        ctx.fillStyle="#00FFCC";ctx.fillText(t,x-1,y+1);
+        ctx.globalAlpha=1;
+      }
+      ng();
+      const m=ctx.measureText(t);
+      const w=Math.ceil(m.width);
+      const h=(m.fontBoundingBoxAscent&&m.fontBoundingBoxDescent)
+        ? Math.ceil(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent)
+        : Math.ceil(size*1.2);
+      if(key)bboxes[key]={x,y,w,h};
+      return w;
+    };
+
+    // ═══ separators — regular pattern from shared config ═══
+    if(fx.seps){
+      const sepColor=hexA(p.time,sepCfg.alpha);
+      [["sep1",L.sep1],["sep2",L.sep2],["sep3",L.sep3]].forEach(([k,s])=>{
+        if(!s||!s.on)return;
+        ctx.strokeStyle=sepColor;
+        ctx.lineWidth=1;
+        const xStart=50,xEnd=W-50;
+        let x=xStart;
+        while(x<xEnd){
+          ctx.beginPath();
+          ctx.moveTo(x,s.y);
+          ctx.lineTo(Math.min(x+sepCfg.dash,xEnd),s.y);
+          ctx.stroke();
+          x+=sepCfg.dash+sepCfg.gap;
+        }
+        bboxes[k]={x:xStart,y:s.y-3,w:xEnd-xStart,h:6};
+      });
+    }
+
+    // ═══ ghost hex — direct color alpha (no globalAlpha double-apply) ═══
+    if(fx.ghost&&L.ghostHex&&L.ghostHex.on){
+      const ghostCol=hexA(p.label,fx.ghostAlpha);
+      drawT("ghostHex","0x4E 0x41 0x56 0x49",L.ghostHex.x,L.ghostHex.y,ghostCol,fontWeight,13,fc);
+    }
+
+    // ═══ LAYER:XX (day of month) ═══
+    if(L.layer.on){
+      const layerText=`LAYER:${String(dayOfMonth).padStart(2,"0")}`;
+      drawT("layer",layerText,L.layer.x,L.layer.y,p.label,fontWeight,20,fc);
+    }
+
+    // ═══ weekday kanji ═══
+    if(L.dayLabel.on){
+      drawT("dayLabel",WFS[wf](wd),L.dayLabel.x,L.dayLabel.y,p.data,fontWeight,28,fc);
+    }
+
+    // ═══ TIME — 3 parts with hour_space awareness ═══
+    if(L.timeH.on){
+      const sz=Math.round(110*tScale);
+      const tf=`'${fontName}','Noto Sans JP',monospace`;
+      ctx.font=`${timeWeight} ${sz}px ${tf}`;
+      // each hour/minute digit rendered separately to match IMG_TIME cell model
+      const d0W=Math.ceil(ctx.measureText("0").width);
+      const colonW=Math.ceil(ctx.measureText(":").width);
+      const hx=L.timeH.x;
+      // hour digit 1
+      drawT("timeH","0",hx,L.timeH.y,p.time,timeWeight,sz,tf);
+      // hour digit 2 (with hour_space)
+      drawT(null,"2",hx+d0W+hourSpace,L.timeH.y,p.time,timeWeight,sz,tf);
+      // colon
+      const cx=hx+2*d0W+hourSpace+colonGap;
+      drawT(null,":",cx,L.timeH.y,p.time,timeWeight,sz,tf);
+      // minute digit 1
+      const mx=cx+colonW+colonGap;
+      drawT(null,"4",mx,L.timeH.y,p.time,timeWeight,sz,tf);
+      // minute digit 2
+      drawT(null,"0",mx+d0W+hourSpace,L.timeH.y,p.time,timeWeight,sz,tf);
+      // expand timeH bbox to cover whole time block
+      const totalW=4*d0W+colonW+2*colonGap+2*hourSpace;
+      bboxes.timeH={x:hx,y:L.timeH.y,w:totalW,h:Math.ceil(sz*1.2)};
+    }
+
+    // ═══ date (optional) ═══
+    if(L.date&&L.date.on){
+      drawT("date",DFS[df],L.date.x,L.date.y,p.dim,fontWeight,18,fc);
+    }
+
+    // ═══ chevron ═══
+    if(L.chevron&&L.chevron.on){
+      drawT("chevron",">",L.chevron.x,L.chevron.y,p.data,fontWeight,18,fc);
+    }
+
+    // ═══ ccu session (今) ═══
+    // только кандзи-метка; numeric (16s) пока не рендерится — как на ватчфейсе v1.0.6.
+    if(L.hr.on){
+      drawT("hr","今",L.hr.x,L.hr.y,p.data,fontWeight,30,fc);
+    }
+
+    // ═══ ccu week (週) ═══
+    if(L.steps.on){
+      drawT("steps","週",L.steps.x,L.steps.y,p.data,fontWeight,30,fc);
+    }
+
+    // ═══ battery — shade-bar `[████▓▒░  ]` ═══
+    // 10 ячеек с opacity-градиентом хвоста. mapping 0..100% → frame 0..9.
+    // bar центрируется по горизонтали относительно screen 480px (auto), но
+    // L.battery.x ещё используется как "точка перетаскивания" в инспекторе.
+    // y берётся из L.battery.y. лейбл-кандзи 電 убран.
+    if(L.battery.on){
+      const sz=28;
+      ctx.font=`${fontWeight} ${sz}px ${fc}`;
+      const FRAMES=[
+        "▓▒░       ",
+        "█▓▒░      ",
+        "██▓▒░     ",
+        "███▓▒░    ",
+        "████▓▒░   ",
+        "█████▓▒░  ",
+        "██████▓▒░ ",
+        "███████▓▒░",
+        "█████████▒",
+        "██████████",
+      ];
+      const OPACITY={"█":1.0,"▓":0.65,"▒":0.4,"░":0.18};
+      const DIM=0.85;  // глобальный множитель (как в gen_battery_bar)
+      const frameIdx=Math.max(0,Math.min(9,Math.floor(batValue/10)));
+      const inner=FRAMES[frameIdx];
+      // геометрия по advance `█` (как в генераторе)
+      const cellW=Math.ceil(ctx.measureText("█").width);
+      const bracketW=Math.ceil(ctx.measureText("[").width);
+      const totalW=bracketW*2+cellW*10;
+      // x берём из state — драг работает; дефолт в DL поставлен по центру (~138).
+      const bx=L.battery.x;
+      const by=L.battery.y;
+      // вертикальные границы ячеек ≈ cap height (выровнено по [/]).
+      const cellTop=by+Math.round(sz*0.18);
+      const cellBot=by+Math.round(sz*0.85);
+      // скобки
+      glow(p.data);
+      ctx.fillStyle=hexA(p.data,DIM);
+      ctx.fillText("[",bx,by);
+      ctx.fillText("]",bx+bracketW+cellW*10,by);
+      // ячейки rect-ами с alpha по уровню
+      for(let i=0;i<10;i++){
+        const ch=inner[i];
+        const op=OPACITY[ch];
+        if(op==null)continue;
+        ctx.fillStyle=hexA(p.data,DIM*op);
+        const cx=bx+bracketW+i*cellW;
+        ctx.fillRect(cx,cellTop,cellW-1,cellBot-cellTop);
+      }
+      ng();
+      bboxes.battery={x:bx,y:by,w:totalW,h:Math.ceil(sz*1.2)};
+    }
+
+    // ═══ weather (temp + icon) ═══
+    if(L.weather&&L.weather.on){
+      const sz=20;
+      const tempStr=`${weatherTemp}°`;
+      const tw=drawT("weather",tempStr,L.weather.x,L.weather.y,p.data,fontWeight,sz,fc);
+      const iconX=L.weather.x+tw+6;
+      const iconY=L.weather.y;
+      const iconSz=Math.round(sz*1.1);
+      if(weatherIcon){
+        glow(p.data);
+        ctx.drawImage(weatherIcon,iconX,iconY,iconSz,iconSz);
+        ng();
+      }else{
+        // honest tofu placeholder — reminds user to supply PNG
+        ctx.strokeStyle=p.data;
+        ctx.lineWidth=1;
+        ctx.strokeRect(iconX,iconY+2,iconSz-2,iconSz-4);
+        ctx.beginPath();
+        ctx.moveTo(iconX,iconY+2);
+        ctx.lineTo(iconX+iconSz-2,iconY+iconSz-2);
+        ctx.stroke();
+      }
+    }
+
+    // ═══ shortcuts ═══
+    if(L.shortcuts&&L.shortcuts.on){
+      drawT("shortcuts","::SET  ::ALM  ::MUS",L.shortcuts.x,L.shortcuts.y,p.sc,fontWeight,13,fc);
+    }
+
+    // ═══ quote with fade-out — direct color alpha, no globalAlpha ═══
+    if(L.quote.on){
+      const q=curQuote;
+      const sz=16;
+      ctx.font=`${fontWeight} ${sz}px ${fc}`;
+      let qx=L.quote.x;
+      const fadeStart=Math.max(0,q.length-8);
+      for(let i=0;i<q.length;i++){
+        const alpha=i>=fadeStart?Math.max(0.08,1-(i-fadeStart)*0.14):1;
+        ctx.fillStyle=hexA(p.qt,alpha);
+        glow(p.qt);
+        ctx.fillText(q[i],qx,L.quote.y);
+        qx+=Math.ceil(ctx.measureText(q[i]).width);
+      }
+      ng();
+      bboxes.quote={x:L.quote.x,y:L.quote.y,w:qx-L.quote.x,h:Math.ceil(sz*1.2)};
+    }
+
+    // ═══ custom texts — metrics in ref, not state mutation ═══
+    const metricsMap=textMetricsRef.current;
+    texts.forEach(t=>{
+      const col=colorFor(t.level);
+      const f=t.font?`'${t.font}','Noto Sans JP',monospace`:fc;
+      const w=t.bold?700:fontWeight;
+      ctx.font=`${w} ${t.size}px ${f}`;
+      ctx.fillStyle=col;
+      glow(col);
+      ctx.fillText(t.text,t.x,t.y);
+      ng();
+      metricsMap.set(t.id,{
+        w:Math.ceil(ctx.measureText(t.text).width),
+        h:Math.ceil(t.size*1.2),
+      });
+    });
+
+    ctx.restore();
+
+    // outer ring
+    ctx.strokeStyle=hexA(p.time,0.25);
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.arc(240,240,239,0,Math.PI*2);
+    ctx.stroke();
+
+    // selection highlight
+    if(sel&&bboxes[sel]){
+      const b=bboxes[sel];
+      ctx.strokeStyle="rgba(255,255,100,0.4)";
+      ctx.lineWidth=1;
+      ctx.setLineDash([3,3]);
+      ctx.strokeRect(b.x-3,b.y-3,b.w+6,b.h+6);
+      ctx.setLineDash([]);
+    }
+    if(selText!==null){
+      const t=texts.find(x=>x.id===selText);
+      if(t){
+        const m=metricsMap.get(t.id)||{w:120,h:20};
+        ctx.strokeStyle="rgba(100,255,255,0.4)";
+        ctx.lineWidth=1;
+        ctx.setLineDash([3,3]);
+        ctx.strokeRect(t.x-3,t.y-3,m.w+6,m.h+6);
+        ctx.setLineDash([]);
+      }
+    }
+
+    bboxesRef.current=bboxes;
+  },[L,pal,fontName,fontWeight,timeWeight,labelLang,df,wf,wd,dayOfMonth,fx,sepCfg,qi,autoQuote,bg,sel,selText,tScale,colonGap,hourSpace,p,fc,lb,texts,hrValue,stepsValue,batValue,weatherIcon,weatherTemp,curQuote]);
+
+  useEffect(()=>{render();},[render]);
+
+  // === drag with real bboxes ===
+  const onDown=(e)=>{
+    const r=R.current.getBoundingClientRect();
+    const s=480/r.width;
+    const mx=(e.clientX-r.left)*s,my=(e.clientY-r.top)*s;
+    const metricsMap=textMetricsRef.current;
+    // custom texts first
+    for(let i=texts.length-1;i>=0;i--){
+      const t=texts[i];
+      const m=metricsMap.get(t.id)||{w:150,h:t.size+4};
+      if(mx>t.x-5&&mx<t.x+m.w+5&&my>t.y-5&&my<t.y+m.h+5){
+        setDragText(t.id);setSelText(t.id);setSel(null);
+        setDOff({x:mx-t.x,y:my-t.y});
+        return;
+      }
+    }
+    // layout elements
+    const bb=bboxesRef.current;
+    const keys=Object.keys(bb);
+    for(let i=keys.length-1;i>=0;i--){
+      const k=keys[i];
+      const el=L[k];
+      if(!el||!el.on||el.x===undefined)continue;
+      const b=bb[k];
+      if(mx>b.x-5&&mx<b.x+b.w+5&&my>b.y-5&&my<b.y+b.h+5){
+        setDrag(k);setSel(k);setSelText(null);
+        setDOff({x:mx-el.x,y:my-el.y});
+        return;
+      }
+    }
+    setSel(null);setSelText(null);
+  };
+  const onMove=(e)=>{
+    const r=R.current.getBoundingClientRect();
+    const s=480/r.width;
+    const mx=(e.clientX-r.left)*s,my=(e.clientY-r.top)*s;
+    if(drag)setL(prev=>({...prev,[drag]:{...prev[drag],x:Math.round(mx-dOff.x),y:Math.round(my-dOff.y)}}));
+    if(dragText!==null)setTexts(prev=>prev.map(t=>t.id===dragText?{...t,x:Math.round(mx-dOff.x),y:Math.round(my-dOff.y)}:t));
+  };
+  const onUp=()=>{setDrag(null);setDragText(null);};
+
+  const upT=(id,k,v)=>setTexts(prev=>prev.map(t=>t.id===id?{...t,[k]:v}:t));
+
+  // auto-center time (uses same model as generator: 4 digits + colon + 2 colonGap + 2 hourSpace)
+  const centerTime=()=>{
+    const c=R.current;if(!c)return;
+    const ctx=c.getContext("2d");
+    const sz=Math.round(110*tScale);
+    const tf=`'${fontName}','Noto Sans JP',monospace`;
+    ctx.font=`${timeWeight} ${sz}px ${tf}`;
+    const d0W=Math.ceil(ctx.measureText("0").width);
+    const colonW=Math.ceil(ctx.measureText(":").width);
+    const totalW=4*d0W+colonW+2*colonGap+2*hourSpace;
+    const x=Math.round((480-totalW)/2);
+    setL(prev=>({...prev,timeH:{...prev.timeH,x}}));
+  };
+
+  // === image upload helpers with URL revoke ===
+  const loadImage=(file,onLoaded,setName)=>{
+    if(!file)return;
+    if(setName)setName(file.name);
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      onLoaded(img);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror=()=>URL.revokeObjectURL(url);
+    img.src=url;
+  };
+
+  // === export — full build spec ===
+  const buildSpec=useMemo(()=>{
+    const layout={};
+    for(const[k,v] of Object.entries(L)){
+      if(!v.on)continue;
+      if(v.x!==undefined)layout[k]={x:v.x,y:v.y};
+      else if(v.y!==undefined)layout[k]={y:v.y};
+    }
+    return {
+      design:{
+        font:fontName,
+        fontWeight,
+        timeWeight,
+        palette:pal,
+        colors:{
+          time:p.time,data:p.data,label:p.label,
+          dim:p.dim,shortcut:p.sc,quote:p.qt,
+        },
+        labelLanguage:labelLang,
+        labels:{hr:lb.hr,steps:lb.steps,bat:lb.bat},
+        weekdayFormat:wf,
+        dateFormat:df,
+        timeScale:tScale,
+      },
+      time:{colonGap,hourSpace},
+      layout,
+      effects:{
+        ghostHex:fx.ghost,
+        ghostHexAlpha:fx.ghostAlpha,
+        separators:fx.seps,
+        separatorDash:sepCfg.dash,
+        separatorGap:sepCfg.gap,
+        separatorAlpha:sepCfg.alpha,
+        glitch:fx.glitch,
+        glow:fx.glow,
+      },
+      assets:{
+        background:bgName,
+        weatherIcon:weatherIconName,
+      },
+      customTexts:texts.map(t=>({
+        text:t.text,x:t.x,y:t.y,size:t.size,
+        font:t.font||fontName,level:t.level,bold:!!t.bold,
+      })),
+    };
+  },[L,fontName,fontWeight,timeWeight,pal,p,labelLang,lb,wf,df,tScale,colonGap,hourSpace,fx,sepCfg,bgName,weatherIconName,texts]);
+
+  const specJson=JSON.stringify(buildSpec,null,2);
+
+  return(<div style={{padding:16,maxWidth:960,margin:"0 auto"}}>
+    <div style={{display:"flex",gap:20,flexWrap:"wrap",alignItems:"flex-start"}}>
+      <div>
+        <canvas ref={R} width={480} height={480}
+          style={{width:480,height:480,cursor:drag||dragText?"grabbing":"crosshair",borderRadius:"50%",display:"block",background:"#000"}}
+          onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onUp}/>
+        <div style={{fontSize:10,color:"#444",marginTop:4,height:14}}>
+          {sel&&L[sel]?<span><span style={{color:p.time}}>{sel}</span> x={L[sel].x} y={L[sel].y}</span>:null}
+          {selText!==null?<span style={{color:"#0CC"}}>custom text selected</span>:null}
+        </div>
+        {showExport&&<div style={{marginTop:8,width:480}}>
+          <div style={{fontSize:9,color:"#666",marginBottom:3}}>BUILD SPEC (save as build_spec.json next to generate_assets.py)</div>
+          <textarea readOnly value={specJson} rows={20}/>
+        </div>}
+        {texts.length>0&&<div style={{marginTop:4,fontSize:9,color:"#a80",width:480}}>
+          ⚠ {texts.length} custom text(s) — will be rendered to custom_texts/ and listed in watchface/custom_texts.js
+        </div>}
+      </div>
+
+      <div style={{flex:1,minWidth:260,maxWidth:330,overflowY:"auto",maxHeight:"92vh"}}>
+
+        <S title="font">
+          <input type="text" value={fontName} onChange={e=>setFontName(e.target.value)} style={{width:"100%",marginBottom:3}} placeholder="font name..."/>
+          <div style={{display:"flex",gap:2,flexWrap:"wrap"}}>
+            {QFONTS.map(f=><button key={f} onClick={()=>setFontName(f)} style={{...btn,fontSize:9,color:fontName===f?p.time:"#444",borderColor:fontName===f?"#333":"#1a1a1a"}}>{f}</button>)}
+          </div>
+          <div style={{fontSize:8,color:"#744",marginTop:3}}>⚠ generator needs matching .ttf in fonts/ or falls back to JBM</div>
+          <div style={{marginTop:6}}>
+            <label style={{fontSize:10}}>text weight <span style={{color:p.time}}>{fontWeight}</span></label>
+            <input type="range" min="100" max="800" step="100" value={fontWeight} onChange={e=>setFontWeight(parseInt(e.target.value))}/>
+          </div>
+          <div>
+            <label style={{fontSize:10}}>time weight <span style={{color:p.time}}>{timeWeight}</span></label>
+            <input type="range" min="100" max="800" step="100" value={timeWeight} onChange={e=>setTimeWeight(parseInt(e.target.value))}/>
+          </div>
+        </S>
+
+        <S title="palette">
+          <div style={{display:"flex",flexWrap:"wrap",gap:3}}>
+            {Object.entries(PAL).map(([k,v])=>
+              <div key={k} onClick={()=>setPal(k)} title={v.n}
+                style={{width:26,height:26,borderRadius:3,background:v.time,cursor:"pointer",
+                  border:pal===k?"2px solid #fff":"2px solid transparent",opacity:pal===k?1:0.55}}/>
+            )}
+          </div>
+          <div style={{fontSize:9,color:"#333",marginTop:2}}>{p.n}</div>
+        </S>
+
+        <S title="labels lang">
+          <div style={{display:"flex",gap:3}}>
+            {Object.entries(LABELS).map(([k])=>
+              <button key={k} onClick={()=>setLabelLang(k)} style={{...btn,color:labelLang===k?p.time:"#444",borderColor:labelLang===k?"#333":"#1a1a1a"}}>
+                {k==="latin"?"Latin":k==="kanji"?"漢字":"カタカナ"}
+              </button>
+            )}
+          </div>
+          <div style={{fontSize:9,color:"#333",marginTop:3}}>{lb.hr} · {lb.steps} · {lb.bat}</div>
+        </S>
+
+        <S title="time">
+          <label style={{fontSize:10}}>scale <span style={{color:p.time}}>{Math.round(tScale*100)}%</span></label>
+          <input type="range" min="0.5" max="1.5" step="0.05" value={tScale} onChange={e=>setTScale(parseFloat(e.target.value))}/>
+          <label style={{fontSize:10}}>colon gap <span style={{color:p.time}}>{colonGap}px</span></label>
+          <input type="range" min="0" max="20" step="1" value={colonGap} onChange={e=>setColonGap(parseInt(e.target.value))}/>
+          <label style={{fontSize:10}}>hour_space <span style={{color:p.time}}>{hourSpace}px</span></label>
+          <input type="range" min="0" max="10" step="1" value={hourSpace} onChange={e=>setHourSpace(parseInt(e.target.value))}/>
+          <button onClick={centerTime} style={{...btn,color:p.time,marginTop:4}}>⊙ auto-center</button>
+        </S>
+
+        <S title="LAYER (day of month)">
+          <label style={{fontSize:10}}>day <input type="number" min="1" max="31" value={dayOfMonth} onChange={e=>setDayOfMonth(Math.max(1,Math.min(31,parseInt(e.target.value)||1)))} style={{width:50,marginLeft:5}}/></label>
+          <div style={{fontSize:9,color:"#333",marginTop:3}}>renders as LAYER:{String(dayOfMonth).padStart(2,"0")}</div>
+        </S>
+
+        <S title="weekday">
+          <div style={{display:"flex",gap:3,marginBottom:3}}>
+            {Object.keys(WFS).map(k=><button key={k} onClick={()=>setWf(k)} style={{...btn,color:wf===k?p.time:"#444"}}>{k}</button>)}
+          </div>
+          <div style={{fontSize:8,color:"#744",marginBottom:3}}>⚠ kanji only in current generator</div>
+          <div style={{display:"flex",gap:2}}>
+            {["Su","Mo","Tu","We","Th","Fr","Sa"].map((d,i)=><button key={i} onClick={()=>setWd(i)} style={{...btn,padding:"2px 4px",color:wd===i?p.time:"#333"}}>{d}</button>)}
+          </div>
+        </S>
+
+        <S title="quote">
+          <label style={{fontSize:10,display:"block",marginBottom:3}}>
+            <input type="checkbox" checked={autoQuote} onChange={e=>setAutoQuote(e.target.checked)} style={{marginRight:4}}/>
+            auto-bind to weekday
+          </label>
+          {!autoQuote&&<select value={qi} onChange={e=>setQi(parseInt(e.target.value))} style={{fontSize:10,width:"100%",padding:2}}>
+            {QS.map((q,i)=><option key={i} value={i}>[{i}] {q}</option>)}
+          </select>}
+          <div style={{fontSize:9,color:"#333",marginTop:3,fontStyle:"italic"}}>"{curQuote}"</div>
+        </S>
+
+        <S title="weather" open={false}>
+          <label style={{fontSize:10}}>temp <input type="number" value={weatherTemp} onChange={e=>setWeatherTemp(parseInt(e.target.value)||0)} style={{width:50,marginLeft:5}}/>°</label>
+          <div style={{marginTop:6}}>
+            <div style={{fontSize:9,color:"#555",marginBottom:2}}>icon PNG:</div>
+            <input type="file" accept="image/*" style={{fontSize:10,width:"100%"}}
+              onChange={e=>loadImage(e.target.files[0],setWeatherIcon,setWeatherIconName)}/>
+            {weatherIcon&&<button onClick={()=>{setWeatherIcon(null);setWeatherIconName("weather_moon.png");}} style={btn}>clear</button>}
+            {!weatherIcon&&<div style={{fontSize:9,color:"#844",marginTop:3}}>no icon = tofu square (honest preview)</div>}
+            {weatherIcon&&<div style={{fontSize:9,color:"#666",marginTop:3}}>save file as "{weatherIconName}" next to build_spec.json</div>}
+          </div>
+        </S>
+
+        <S title="background" open={false}>
+          <input type="file" accept="image/*" style={{fontSize:10,width:"100%"}}
+            onChange={e=>loadImage(e.target.files[0],setBg,setBgName)}/>
+          {bg&&<button onClick={()=>setBg(null)} style={btn}>clear</button>}
+          <div style={{fontSize:9,color:"#844",marginTop:3}}>⚠ generator never touches bg.png — place your glitch texture manually at assets/common.r/bg.png</div>
+        </S>
+
+        <S title="custom text" open={false}>
+          <button onClick={()=>setTexts(prev=>[...prev,{id:Date.now(),text:"TEXT",x:200,y:240,size:16,level:"data",bold:false,font:""}])} style={{...btn,color:p.time}}>+ add text</button>
+          {texts.map(t=><div key={t.id} style={{marginTop:5,padding:5,background:"#0f0f0f",borderRadius:2,border:selText===t.id?"1px solid #335":"1px solid #181818"}}>
+            <div style={{display:"flex",gap:3,marginBottom:3}}>
+              <input type="text" value={t.text} onChange={e=>upT(t.id,"text",e.target.value)} style={{flex:1}}/>
+              <button onClick={()=>setTexts(prev=>prev.filter(x=>x.id!==t.id))} style={{...btn,color:"#844",padding:"2px 6px",marginTop:0}}>x</button>
+            </div>
+            <div style={{display:"flex",gap:3,alignItems:"center",flexWrap:"wrap",marginBottom:3}}>
+              <label style={{fontSize:9}}>sz<input type="number" value={t.size} onChange={e=>upT(t.id,"size",parseInt(e.target.value)||12)} style={{width:32,marginLeft:2}}/></label>
+              <label style={{fontSize:9}}>x<input type="number" value={t.x} onChange={e=>upT(t.id,"x",parseInt(e.target.value)||0)} style={{width:38,marginLeft:2}}/></label>
+              <label style={{fontSize:9}}>y<input type="number" value={t.y} onChange={e=>upT(t.id,"y",parseInt(e.target.value)||0)} style={{width:38,marginLeft:2}}/></label>
+              <label style={{fontSize:9}}><input type="checkbox" checked={t.bold} onChange={e=>upT(t.id,"bold",e.target.checked)} style={{marginRight:2}}/>b</label>
+            </div>
+            <input type="text" value={t.font||""} onChange={e=>upT(t.id,"font",e.target.value)} style={{width:"100%",fontSize:10,marginBottom:3}} placeholder={"font (empty = "+fontName+")"}/>
+            <div style={{display:"flex",gap:2}}>
+              {CLVL.map(lv=><div key={lv} onClick={()=>upT(t.id,"level",lv)} title={lv}
+                style={{width:16,height:16,borderRadius:2,background:colorFor(lv),cursor:"pointer",
+                  border:t.level===lv?"2px solid #fff":"2px solid transparent",opacity:t.level===lv?1:0.4}}/>)}
+            </div>
+          </div>)}
+        </S>
+
+        <S title="elements on/off" open={false}>
+          <div style={{display:"flex",flexWrap:"wrap",gap:2}}>
+            {Object.keys(L).map(k=><label key={k} style={{fontSize:9,cursor:"pointer",padding:"1px 3px",background:L[k].on?"#181818":"transparent",borderRadius:2}}>
+              <input type="checkbox" checked={L[k].on} onChange={()=>setL(prev=>({...prev,[k]:{...prev[k],on:!prev[k].on}}))} style={{marginRight:2}}/>{k}
+            </label>)}
+          </div>
+        </S>
+
+        <S title="effects" open={false}>
+          <label style={{fontSize:10,display:"block"}}>glow <span style={{color:"#444"}}>{fx.glow}</span>
+            <input type="range" min="0" max="20" step="1" value={fx.glow} onChange={e=>setFx(prev=>({...prev,glow:parseFloat(e.target.value)}))}/>
+          </label>
+          <label style={{fontSize:10,display:"block"}}>ghost alpha <span style={{color:"#444"}}>{Math.round(fx.ghostAlpha*100)}%</span>
+            <input type="range" min="0" max="1" step="0.05" value={fx.ghostAlpha} onChange={e=>setFx(prev=>({...prev,ghostAlpha:parseFloat(e.target.value)}))}/>
+          </label>
+          <div style={{fontSize:9,color:"#555",marginTop:4}}>separator pattern:</div>
+          <label style={{fontSize:10,display:"block"}}>dash <span style={{color:"#444"}}>{sepCfg.dash}px</span>
+            <input type="range" min="10" max="80" step="2" value={sepCfg.dash} onChange={e=>setSepCfg(prev=>({...prev,dash:parseInt(e.target.value)}))}/>
+          </label>
+          <label style={{fontSize:10,display:"block"}}>gap <span style={{color:"#444"}}>{sepCfg.gap}px</span>
+            <input type="range" min="0" max="20" step="1" value={sepCfg.gap} onChange={e=>setSepCfg(prev=>({...prev,gap:parseInt(e.target.value)}))}/>
+          </label>
+          <label style={{fontSize:10,display:"block"}}>alpha <span style={{color:"#444"}}>{Math.round(sepCfg.alpha*100)}%</span>
+            <input type="range" min="0" max="1" step="0.05" value={sepCfg.alpha} onChange={e=>setSepCfg(prev=>({...prev,alpha:parseFloat(e.target.value)}))}/>
+          </label>
+          {[["glitch","RGB split"],["ghost","ghost hex"],["seps","separators"]].map(([k,l])=>
+            <label key={k} style={{display:"block",fontSize:10,cursor:"pointer",padding:"1px 0"}}>
+              <input type="checkbox" checked={fx[k]} onChange={e=>setFx(prev=>({...prev,[k]:e.target.checked}))} style={{marginRight:4}}/>{l}
+            </label>)}
+        </S>
+
+        <S title="actions">
+          <button onClick={()=>{setL(JSON.parse(JSON.stringify(DL)));setTexts([]);textMetricsRef.current.clear();}} style={btn}>reset layout</button>
+          <button onClick={()=>{const a=document.createElement("a");a.href=R.current.toDataURL("image/png");a.download="lain-navi-preview.png";a.click();}} style={{...btn,color:p.time}}>export PNG</button>
+          <button onClick={()=>setShowExport(!showExport)} style={{...btn,color:p.time}}>{showExport?"hide":"show"} build spec</button>
+          <button onClick={()=>navigator.clipboard&&navigator.clipboard.writeText(specJson)} style={btn}>copy spec</button>
+          <button onClick={()=>{
+            const blob=new Blob([specJson],{type:"application/json"});
+            const url=URL.createObjectURL(blob);
+            const a=document.createElement("a");
+            a.href=url;a.download="build_spec.json";a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),100);
+          }} style={{...btn,color:p.time}}>download spec</button>
+        </S>
+
+        {sel&&L[sel]&&L[sel].x!==undefined&&<S title={`position: ${sel}`}>
+          <div style={{display:"flex",gap:6}}>
+            <label style={{fontSize:10}}>x:<input type="number" value={L[sel].x} onChange={e=>setL(prev=>({...prev,[sel]:{...prev[sel],x:parseInt(e.target.value)||0}}))} style={{width:60,marginLeft:3}}/></label>
+            <label style={{fontSize:10}}>y:<input type="number" value={L[sel].y} onChange={e=>setL(prev=>({...prev,[sel]:{...prev[sel],y:parseInt(e.target.value)||0}}))} style={{width:60,marginLeft:3}}/></label>
+          </div>
+        </S>}
+      </div>
+    </div>
+  </div>);
+}
+
+document.fonts.ready.then(()=>ReactDOM.render(<App/>,document.getElementById("root")));
+setTimeout(()=>{if(!document.getElementById("root").hasChildNodes())ReactDOM.render(<App/>,document.getElementById("root"));},2500);
+</script></body></html>

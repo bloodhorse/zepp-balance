@@ -1,0 +1,45 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20012,
+    "appName": "ping",
+    "appType": "app",
+    "version": { "code": 12, "name": "1.0.11" },
+    "icon": "icon.png",
+    "vender": "bekh",
+    "description": "ntfy ping button"
+  },
+  "permissions": ["device:os.bg_service"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.0",
+      "minVersion": "3.0"
+    }
+  },
+  "debug": false,
+  "targets": {
+    "gt": {
+      "module": {
+        "page": { "pages": ["page/gt/home/index.page"] },
+        "app-side": { "path": "app-side/index" },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "icon.png",
+              "name": "ping",
+              "runtime": { "type": "js" },
+              "i18n": { "en-US": { "name": "ping" } }
+            }
+          ]
+        }
+      },
+      "platforms": [{ "st": "r" }, { "st": "s" }],
+      "designWidth": 480
+    }
+  },
+  "i18n": { "en-US": { "appName": "ping" } },
+  "defaultLanguage": "en-US"
+}

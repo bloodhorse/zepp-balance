@@ -1,0 +1,45 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20014,
+    "appName": "ralt",
+    "appType": "app",
+    "version": { "code": 6, "name": "1.0.5" },
+    "icon": "icon.png",
+    "vender": "bekh",
+    "description": "right alt tap button"
+  },
+  "permissions": ["device:os.bg_service"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.0",
+      "minVersion": "3.0"
+    }
+  },
+  "debug": false,
+  "targets": {
+    "gt": {
+      "module": {
+        "page": { "pages": ["page/gt/home/index.page"] },
+        "app-side": { "path": "app-side/index" },
+        "secondary-widget": {
+          "widgets": [
+            {
+              "path": "secondary-widget/index",
+              "icon": "icon.png",
+              "preview": "icon.png",
+              "name": "ralt",
+              "runtime": { "type": "js" },
+              "i18n": { "en-US": { "name": "ralt" } }
+            }
+          ]
+        }
+      },
+      "platforms": [{ "st": "r" }, { "st": "s" }],
+      "designWidth": 480
+    }
+  },
+  "i18n": { "en-US": { "appName": "ralt" } },
+  "defaultLanguage": "en-US"
+}

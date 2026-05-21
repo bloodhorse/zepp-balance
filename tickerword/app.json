@@ -1,0 +1,33 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 20013,
+    "appName": "tickerword",
+    "appType": "app",
+    "version": { "code": 2, "name": "1.0.1" },
+    "icon": "icon.png",
+    "vender": "bekh",
+    "description": "fetch one word from mac, write to /data for watchface"
+  },
+  "permissions": ["device:os.bg_service"],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "3.0",
+      "target": "3.0",
+      "minVersion": "3.0"
+    }
+  },
+  "debug": false,
+  "targets": {
+    "gt": {
+      "module": {
+        "page": { "pages": ["page/gt/home/index.page"] },
+        "app-side": { "path": "app-side/index" }
+      },
+      "platforms": [{ "st": "r" }, { "st": "s" }],
+      "designWidth": 480
+    }
+  },
+  "i18n": { "en-US": { "appName": "tickerword" } },
+  "defaultLanguage": "en-US"
+}
